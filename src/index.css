@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-brand: "Playfair Display", Georgia, serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-civic-bg: #F6F8FC;
+  --color-civic-surface: #FFFFFF;
+  --color-civic-ink: #0F172A;
+  --color-civic-muted: #475569;
+  --color-civic-border: #E2E8F0;
+  --color-civic-cobalt: #2563EB;
+  --color-civic-violet: #7C3AED;
+  --color-civic-teal: #0284C7;
+  --color-civic-emerald: #059669;
+  --color-civic-amber: #D97706;
+  --color-civic-crimson: #E11D48;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-civic-bg);
+    color: var(--color-civic-ink);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button, a, input, select, textarea {
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Custom subtle scrollbars for dashboard tables and side lists */
+.civic-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.civic-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.civic-scroll::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+.civic-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}

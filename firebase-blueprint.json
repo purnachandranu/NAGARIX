@@ -1,0 +1,341 @@
+{
+  "entities": {
+    "Grievance": {
+      "title": "Grievance",
+      "description": "A municipal issue submitted by a citizen for tracking, triage, and resolution. No private reporter email or phone is stored here.",
+      "type": "object",
+      "properties": {
+        "trackingId": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^CP-[0-9]{8}-[A-Z0-9]{4}$",
+          "description": "Unique public ticket tracking ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Roads & Potholes",
+            "Water & Drainage",
+            "Street Lighting",
+            "Waste & Sanitation",
+            "Traffic & Signals",
+            "Public Parks",
+            "Noise & Safety",
+            "Electricity"
+          ]
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Submitted", "Triaged", "Assigned", "In Progress", "Resolved", "Rejected"]
+        },
+        "ward": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "slaHours": {
+          "type": "integer"
+        },
+        "priorityScore": {
+          "type": "integer"
+        },
+        "upvoteCount": {
+          "type": "integer"
+        },
+        "reporterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "flaggedSuspicious": {
+          "type": "boolean"
+        },
+        "suspiciousReason": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "aiSummary": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "trackingId",
+        "title",
+        "description",
+        "category",
+        "severity",
+        "status",
+        "ward",
+        "address",
+        "lat",
+        "lng",
+        "department",
+        "slaHours",
+        "priorityScore",
+        "upvoteCount",
+        "reporterUid",
+        "reporterName",
+        "flaggedSuspicious",
+        "suspiciousReason",
+        "aiSummary",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TimelineEntry": {
+      "title": "TimelineEntry",
+      "description": "An immutable status or triage event attached to a grievance.",
+      "type": "object",
+      "properties": {
+        "grievanceId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Submitted", "Triaged", "Assigned", "In Progress", "Resolved", "Rejected"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "actorName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "actorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["grievanceId", "status", "note", "actorName", "actorUid", "createdAt"]
+    },
+    "GrievanceUpvote": {
+      "title": "GrievanceUpvote",
+      "description": "Tracks one citizen endorsement per grievance to avoid duplicate upvotes.",
+      "type": "object",
+      "properties": {
+        "voterUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["voterUid", "createdAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "A user-scoped real-time push notification record.",
+      "type": "object",
+      "properties": {
+        "recipientUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grievanceId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "trackingId": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["info", "success", "warning", "critical"]
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recipientUid",
+        "grievanceId",
+        "trackingId",
+        "title",
+        "message",
+        "severity",
+        "read",
+        "createdAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account metadata with PII restricted to the account owner and admins.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["citizen"]
+        },
+        "notificationsEnabled": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "role",
+        "notificationsEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PrioritizationSettings": {
+      "title": "PrioritizationSettings",
+      "description": "Admin-managed weights for the dynamic grievance prioritization formula.",
+      "type": "object",
+      "properties": {
+        "severityWeight": {
+          "type": "number"
+        },
+        "upvoteWeight": {
+          "type": "number"
+        },
+        "ageWeight": {
+          "type": "number"
+        },
+        "riskWeight": {
+          "type": "number"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "severityWeight",
+        "upvoteWeight",
+        "ageWeight",
+        "riskWeight",
+        "updatedBy",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/grievances/{grievanceId}": {
+      "schema": { "$ref": "#/entities/Grievance" },
+      "description": "Public municipal grievances reported by authenticated citizens."
+    },
+    "/grievances/{grievanceId}/timeline/{entryId}": {
+      "schema": { "$ref": "#/entities/TimelineEntry" },
+      "description": "Status history entries for each grievance."
+    },
+    "/grievances/{grievanceId}/upvotes/{voterUid}": {
+      "schema": { "$ref": "#/entities/GrievanceUpvote" },
+      "description": "One upvote per user per grievance."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "User-scoped push notifications for grievance status changes and critical alerts."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles containing email and notification preferences."
+    },
+    "/settings/prioritization": {
+      "schema": { "$ref": "#/entities/PrioritizationSettings" },
+      "description": "Municipal prioritization scoring weights controlled by admins."
+    }
+  }
+}

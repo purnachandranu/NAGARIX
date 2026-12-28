@@ -1,0 +1,6 @@
+{
+  "name": "CivicPulse Smart City Grievance Portal",
+  "description": "Report and track municipal issues in real time with interactive Google Maps, AI triage, live push notifications, and admin analytics with dynamic prioritization.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,390 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return (
+        isVerifiedUser() &&
+        request.auth.token.email == 'purnachandranu@gmail.com'
+      ) || (
+        isSignedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'Roads & Potholes',
+        'Water & Drainage',
+        'Street Lighting',
+        'Waste & Sanitation',
+        'Traffic & Signals',
+        'Public Parks',
+        'Noise & Safety',
+        'Electricity'
+      ];
+    }
+
+    function isValidSeverity(sev) {
+      return sev in ['Low', 'Medium', 'High', 'Critical'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['Submitted', 'Triaged', 'Assigned', 'In Progress', 'Resolved', 'Rejected'];
+    }
+
+    function isValidGrievance(data) {
+      return (
+        data.trackingId is string &&
+        data.trackingId.size() >= 10 &&
+        data.trackingId.size() <= 32 &&
+        data.trackingId.matches('^CP-[0-9]{8}-[A-Z0-9]{4}$') &&
+        data.title is string &&
+        data.title.size() >= 4 &&
+        data.title.size() <= 140 &&
+        data.description is string &&
+        data.description.size() >= 10 &&
+        data.description.size() <= 2000 &&
+        isValidCategory(data.category) &&
+        isValidSeverity(data.severity) &&
+        isValidStatus(data.status) &&
+        data.ward is string &&
+        data.ward.size() >= 1 &&
+        data.ward.size() <= 80 &&
+        data.address is string &&
+        data.address.size() >= 1 &&
+        data.address.size() <= 240 &&
+        data.lat is number &&
+        data.lat >= -90 &&
+        data.lat <= 90 &&
+        data.lng is number &&
+        data.lng >= -180 &&
+        data.lng <= 180 &&
+        data.department is string &&
+        data.department.size() >= 1 &&
+        data.department.size() <= 100 &&
+        data.slaHours is int &&
+        data.slaHours >= 1 &&
+        data.slaHours <= 720 &&
+        data.priorityScore is int &&
+        data.priorityScore >= 0 &&
+        data.priorityScore <= 100 &&
+        data.upvoteCount is int &&
+        data.upvoteCount >= 0 &&
+        data.upvoteCount <= 1000000 &&
+        isValidId(data.reporterUid) &&
+        data.reporterName is string &&
+        data.reporterName.size() >= 1 &&
+        data.reporterName.size() <= 80 &&
+        data.flaggedSuspicious is bool &&
+        data.suspiciousReason is string &&
+        data.suspiciousReason.size() <= 400 &&
+        data.aiSummary is string &&
+        data.aiSummary.size() <= 500 &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 300)) &&
+        data.visibility == 'public' &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp
+      );
+    }
+
+    function isValidGrievanceCreateKeys(data) {
+      return (
+        data.keys().hasAll([
+          'trackingId', 'title', 'description', 'category', 'severity',
+          'status', 'ward', 'address', 'lat', 'lng', 'department', 'slaHours',
+          'priorityScore', 'upvoteCount', 'reporterUid', 'reporterName',
+          'flaggedSuspicious', 'suspiciousReason', 'aiSummary', 'visibility',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'trackingId', 'title', 'description', 'category', 'severity',
+          'status', 'ward', 'address', 'lat', 'lng', 'department', 'slaHours',
+          'priorityScore', 'upvoteCount', 'reporterUid', 'reporterName',
+          'flaggedSuspicious', 'suspiciousReason', 'aiSummary', 'photoUrl',
+          'visibility', 'createdAt', 'updatedAt'
+        ])
+      );
+    }
+
+    function isValidTimelineEntry(data) {
+      return (
+        isValidId(data.grievanceId) &&
+        isValidStatus(data.status) &&
+        data.note is string &&
+        data.note.size() >= 1 &&
+        data.note.size() <= 400 &&
+        data.actorName is string &&
+        data.actorName.size() >= 1 &&
+        data.actorName.size() <= 80 &&
+        isValidId(data.actorUid) &&
+        data.createdAt is timestamp
+      );
+    }
+
+    function isValidUpvote(data) {
+      return (
+        isValidId(data.voterUid) &&
+        data.createdAt is timestamp
+      );
+    }
+
+    function isValidNotification(data) {
+      return (
+        isValidId(data.recipientUid) &&
+        data.grievanceId is string &&
+        data.grievanceId.size() <= 128 &&
+        data.trackingId is string &&
+        data.trackingId.size() <= 32 &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 120 &&
+        data.message is string &&
+        data.message.size() >= 1 &&
+        data.message.size() <= 400 &&
+        data.severity in ['info', 'success', 'warning', 'critical'] &&
+        data.read is bool &&
+        data.createdAt is timestamp
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return (
+        isValidId(data.uid) &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 160 &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 80 &&
+        data.role == 'citizen' &&
+        data.notificationsEnabled is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp
+      );
+    }
+
+    function isValidPrioritizationSettings(data) {
+      return (
+        data.severityWeight is number &&
+        data.severityWeight >= 0 && data.severityWeight <= 100 &&
+        data.upvoteWeight is number &&
+        data.upvoteWeight >= 0 && data.upvoteWeight <= 100 &&
+        data.ageWeight is number &&
+        data.ageWeight >= 0 && data.ageWeight <= 100 &&
+        data.riskWeight is number &&
+        data.riskWeight >= 0 && data.riskWeight <= 100 &&
+        isValidId(data.updatedBy) &&
+        data.updatedAt is timestamp
+      );
+    }
+
+    // Admins collection (read own doc only, managed externally)
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // Grievances (public municipal records, no PII)
+    match /grievances/{grievanceId} {
+      allow get: if isSignedIn() && isValidId(grievanceId) && (existing().visibility == 'public' || existing().reporterUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().visibility == 'public' || existing().reporterUid == request.auth.uid || isAdmin());
+
+      allow create: if (
+        isVerifiedUser() &&
+        isValidId(grievanceId) &&
+        isValidGrievanceCreateKeys(incoming()) &&
+        isValidGrievance(incoming()) &&
+        incoming().reporterUid == request.auth.uid &&
+        ((incoming().upvoteCount == 0 && incoming().status == 'Submitted') || isAdmin()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time
+      );
+
+      allow update: if (
+        isVerifiedUser() &&
+        isValidId(grievanceId) &&
+        isValidGrievance(incoming()) &&
+        incoming().reporterUid == existing().reporterUid &&
+        incoming().trackingId == existing().trackingId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            // Non-terminal citizen upvote action (synchronized with upvote doc)
+            !(existing().status in ['Resolved', 'Rejected']) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['upvoteCount', 'priorityScore', 'updatedAt']) &&
+            incoming().upvoteCount == existing().upvoteCount + 1 &&
+            existsAfter(/databases/$(database)/documents/grievances/$(grievanceId)/upvotes/$(request.auth.uid))
+          )
+        )
+      );
+
+      allow delete: if isAdmin() && isValidId(grievanceId);
+
+      // Timeline subcollection (Master Gate checks parent grievance exists)
+      match /timeline/{entryId} {
+        allow get: if isSignedIn() && isValidId(grievanceId) && isValidId(entryId) && exists(/databases/$(database)/documents/grievances/$(grievanceId));
+        allow list: if isSignedIn() && isValidId(grievanceId) && exists(/databases/$(database)/documents/grievances/$(grievanceId));
+
+        allow create: if (
+          isVerifiedUser() &&
+          isValidId(grievanceId) &&
+          isValidId(entryId) &&
+          incoming().keys().hasAll(['grievanceId', 'status', 'note', 'actorName', 'actorUid', 'createdAt']) &&
+          incoming().keys().hasOnly(['grievanceId', 'status', 'note', 'actorName', 'actorUid', 'createdAt']) &&
+          isValidTimelineEntry(incoming()) &&
+          incoming().grievanceId == grievanceId &&
+          incoming().actorUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          (
+            isAdmin() ||
+            (
+              exists(/databases/$(database)/documents/grievances/$(grievanceId)) &&
+              get(/databases/$(database)/documents/grievances/$(grievanceId)).data.reporterUid == request.auth.uid &&
+              incoming().status == 'Submitted'
+            ) ||
+            (
+              !exists(/databases/$(database)/documents/grievances/$(grievanceId)) &&
+              existsAfter(/databases/$(database)/documents/grievances/$(grievanceId)) &&
+              getAfter(/databases/$(database)/documents/grievances/$(grievanceId)).data.reporterUid == request.auth.uid &&
+              incoming().status == 'Submitted'
+            )
+          )
+        );
+        allow update, delete: if false;
+      }
+
+      // Upvotes subcollection (one per citizen)
+      match /upvotes/{voterUid} {
+        allow get: if isSignedIn() && isValidId(grievanceId) && isValidId(voterUid) && (request.auth.uid == voterUid || isAdmin());
+        allow list: if isSignedIn() && isValidId(grievanceId) && (existing().voterUid == request.auth.uid || isAdmin());
+
+        allow create: if (
+          isVerifiedUser() &&
+          isValidId(grievanceId) &&
+          isValidId(voterUid) &&
+          request.auth.uid == voterUid &&
+          incoming().keys().hasAll(['voterUid', 'createdAt']) &&
+          incoming().keys().hasOnly(['voterUid', 'createdAt']) &&
+          isValidUpvote(incoming()) &&
+          incoming().voterUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/grievances/$(grievanceId))
+        );
+        allow update, delete: if false;
+      }
+    }
+
+    // Notifications (strictly user-scoped)
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && (existing().recipientUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().recipientUid == request.auth.uid || isAdmin());
+
+      allow create: if (
+        isVerifiedUser() &&
+        isValidId(notificationId) &&
+        incoming().keys().hasAll(['recipientUid', 'grievanceId', 'trackingId', 'title', 'message', 'severity', 'read', 'createdAt']) &&
+        incoming().keys().hasOnly(['recipientUid', 'grievanceId', 'trackingId', 'title', 'message', 'severity', 'read', 'createdAt']) &&
+        isValidNotification(incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().read == false &&
+        (isAdmin() || incoming().recipientUid == request.auth.uid)
+      );
+
+      allow update: if (
+        isVerifiedUser() &&
+        isValidId(notificationId) &&
+        isValidNotification(incoming()) &&
+        (existing().recipientUid == request.auth.uid || isAdmin()) &&
+        incoming().recipientUid == existing().recipientUid &&
+        incoming().grievanceId == existing().grievanceId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+      );
+
+      allow delete: if isSignedIn() && isValidId(notificationId) && (existing().recipientUid == request.auth.uid || isAdmin());
+    }
+
+    // Private User Profiles (strict PII isolation)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if (
+        isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        incoming().keys().hasAll(['uid', 'email', 'displayName', 'role', 'notificationsEnabled', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['uid', 'email', 'displayName', 'role', 'notificationsEnabled', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().role == 'citizen' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time
+      );
+
+      allow update: if (
+        isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'notificationsEnabled', 'updatedAt'])
+      );
+
+      allow delete: if false;
+    }
+
+    // Prioritization settings (public read for signed-in users, admin-only write)
+    match /settings/{settingId} {
+      allow get: if isSignedIn() && settingId == 'prioritization';
+      allow list: if false;
+      allow create, update: if (
+        isAdmin() &&
+        settingId == 'prioritization' &&
+        incoming().keys().hasAll(['severityWeight', 'upvoteWeight', 'ageWeight', 'riskWeight', 'updatedBy', 'updatedAt']) &&
+        incoming().keys().hasOnly(['severityWeight', 'upvoteWeight', 'ageWeight', 'riskWeight', 'updatedBy', 'updatedAt']) &&
+        isValidPrioritizationSettings(incoming()) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().updatedAt == request.time
+      );
+      allow delete: if false;
+    }
+  }
+}
